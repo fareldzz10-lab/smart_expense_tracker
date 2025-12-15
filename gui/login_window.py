@@ -1,3 +1,4 @@
+import re  # --- BARU: Import module regex ---
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, 
     QMessageBox, QHBoxLayout, QFrame, QGraphicsDropShadowEffect
@@ -11,13 +12,11 @@ class LoginWindow(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Login - Smart Expense Tracker")
-        self.setGeometry(300, 300, 450, 600) # Ukuran disesuaikan agar proporsional
+        self.setGeometry(300, 300, 450, 680) # --- UPDATE: Tinggi ditambah sedikit agar muat note ---
         self.setWindowIcon(QIcon('assets/logo.SVG'))
         
-        # Background utama
         self.setStyleSheet("background-color: #1e1e2e; font-family: 'Segoe UI', sans-serif;")
 
-        # Main Layout (Center Alignment)
         main_layout = QVBoxLayout()
         main_layout.setAlignment(Qt.AlignCenter)
         main_layout.setContentsMargins(50, 50, 50, 50)
@@ -32,7 +31,6 @@ class LoginWindow(QWidget):
             }
         """)
         
-        # Shadow Effect untuk Card
         shadow = QGraphicsDropShadowEffect()
         shadow.setBlurRadius(25)
         shadow.setColor(QColor(0, 0, 0, 80))
@@ -40,10 +38,10 @@ class LoginWindow(QWidget):
         self.card_frame.setGraphicsEffect(shadow)
 
         card_layout = QVBoxLayout(self.card_frame)
-        card_layout.setSpacing(15)
+        card_layout.setSpacing(12) # --- UPDATE: Spacing sedikit dirapatkan ---
         card_layout.setContentsMargins(30, 40, 30, 40)
 
-        # Title / Logo Placeholder
+        # Title
         title_label = QLabel("Welcome Back")
         title_label.setAlignment(Qt.AlignCenter)
         title_label.setStyleSheet("font-size: 24px; font-weight: bold; color: #cdd6f4; margin-bottom: 10px;")
@@ -65,7 +63,7 @@ class LoginWindow(QWidget):
         # Separator
         separator = QLabel("──────  OR  ──────")
         separator.setAlignment(Qt.AlignCenter)
-        separator.setStyleSheet("color: #6c7086; font-size: 12px; margin: 10px 0;")
+        separator.setStyleSheet("color: #6c7086; font-size: 12px; margin: 5px 0;")
         card_layout.addWidget(separator)
 
         # --- FORM REGISTER ---
@@ -74,8 +72,9 @@ class LoginWindow(QWidget):
         reg_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #89b4fa;")
         card_layout.addWidget(reg_label)
 
-        self.reg_username_input = self.create_input("New Username")
-        self.reg_password_input = self.create_input("New Password", is_password=True)
+        # --- BARU: Placeholder yang informatif ---
+        self.reg_username_input = self.create_input("New Username (Min. 5 chars)")
+        self.reg_password_input = self.create_input("Password (Min. 8, A-Z, 0-9, symbol)", is_password=True)
         self.reg_confirm_input = self.create_input("Confirm Password", is_password=True)
 
         self.register_button = QPushButton("Register")
@@ -88,10 +87,22 @@ class LoginWindow(QWidget):
         card_layout.addWidget(self.reg_confirm_input)
         card_layout.addWidget(self.register_button)
 
+        # --- BARU: Note Label untuk aturan password ---
+        note_text = (
+            "* Password must contain:\n"
+            "  - Min. 8 characters\n"
+            "  - Uppercase & Lowercase letter\n"
+            "  - Number & Symbol (!@#$%^&*)"
+        )
+        self.note_label = QLabel(note_text)
+        self.note_label.setStyleSheet("color: #6c7086; font-size: 10px; font-style: italic; margin-top: 5px;")
+        self.note_label.setAlignment(Qt.AlignLeft)
+        card_layout.addWidget(self.note_label)
+
         main_layout.addWidget(self.card_frame)
         self.setLayout(main_layout)
 
-    # --- Helper Styling Methods ---
+    # --- Helper Styling Methods (Sama seperti sebelumnya) ---
     def create_input(self, placeholder, is_password=False):
         inp = QLineEdit()
         inp.setPlaceholderText(placeholder)
@@ -104,7 +115,7 @@ class LoginWindow(QWidget):
                 border-radius: 10px;
                 padding: 10px;
                 color: #cdd6f4;
-                font-size: 14px;
+                font-size: 13px;
             }
             QLineEdit:focus {
                 border: 2px solid #89b4fa;
@@ -148,30 +159,62 @@ class LoginWindow(QWidget):
             }
         """)
 
-    # --- Logic (Tetap Sama) ---
+    # --- Logic ---
     def check_login(self):
         username = self.username_input.text()
         password = self.password_input.text()
         if authenticate_user(username, password):
             user_id = get_user_id(username)
-            
-            # --- BAGIAN INI YANG DIUBAH ---
-            # Kita kirim 'user_id' DAN 'username' ke MainWindow
             self.main_window = MainWindow(user_id, username) 
-            # ------------------------------
-            
             self.main_window.show()
             self.close()
         else:
             QMessageBox.warning(self, "Login Failed", "Invalid username or password.")
 
+    # --- BARU: Fungsi Validasi Regex ---
+    def validate_registration(self, username, password):
+        # 1. Validasi Username (Min 5 karakter)
+        if len(username) < 5:
+            return False, "Username must be at least 5 characters long."
+        
+        # 2. Validasi Password Length (Min 8 karakter)
+        if len(password) < 8:
+            return False, "Password must be at least 8 characters long."
+        
+        # 3. Validasi Password Huruf Besar (Uppercase)
+        if not re.search(r"[A-Z]", password):
+            return False, "Password must contain at least one uppercase letter."
+
+        # 4. Validasi Password Huruf Kecil (Lowercase)
+        if not re.search(r"[a-z]", password):
+            return False, "Password must contain at least one lowercase letter."
+
+        # 5. Validasi Password Angka (Digit)
+        if not re.search(r"\d", password):
+            return False, "Password must contain at least one number."
+
+        # 6. Validasi Password Simbol
+        if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+            return False, "Password must contain at least one symbol (!@#$%^&*)."
+
+        return True, "Valid"
+
     def register_account(self):
         username = self.reg_username_input.text()
         password = self.reg_password_input.text()
         confirm = self.reg_confirm_input.text()
+
+        # --- BARU: Panggil fungsi validasi sebelum lanjut ---
+        is_valid, error_message = self.validate_registration(username, password)
+        if not is_valid:
+            QMessageBox.warning(self, "Weak Password", error_message)
+            return
+        # ----------------------------------------------------
+
         if password != confirm:
             QMessageBox.warning(self, "Registration Failed", "Passwords do not match.")
             return
+            
         success, message = register_user(username, password)
         if success:
             QMessageBox.information(self, "Success", message)
